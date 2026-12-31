@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
-import { getSlugParam, jsonError, readJson, validationError } from "@/lib/api";
+import { getSlugParam, isSameOriginRequest, jsonError, readJson, validationError } from "@/lib/api";
+import { requireApiSession } from "@/lib/auth";
 import { businessSettingsSelect } from "@/lib/businesses";
 import { prisma } from "@/lib/db";
 import { WHATSAPP_TEXT_MAX_LENGTH } from "@/lib/whatsapp";
@@ -23,6 +24,9 @@ const updateBusinessSchema = z
   .refine((data) => Object.keys(data).length > 0, "Provide at least one field to update");
 
 export async function GET(request: NextRequest) {
+  const authError = await requireApiSession();
+  if (authError) return authError;
+
   const slug = getSlugParam(request);
   if (!slug.success) return validationError(slug.error);
 
@@ -35,6 +39,12 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
+  const authError = await requireApiSession();
+  if (authError) return authError;
+  if (!isSameOriginRequest(request)) {
+    return jsonError(403, "Cross-origin updates are not allowed");
+  }
+
   const slug = getSlugParam(request);
   if (!slug.success) return validationError(slug.error);
 

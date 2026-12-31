@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { CallStatus } from "@/generated/prisma/client";
 import { getSlugParam, jsonError, validationError } from "@/lib/api";
+import { requireApiSession } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 const LOG_LIMIT = 50;
@@ -15,6 +16,9 @@ function startOfTodayIST(now = new Date()) {
 }
 
 export async function GET(request: NextRequest) {
+  const authError = await requireApiSession();
+  if (authError) return authError;
+
   const slug = getSlugParam(request);
   if (!slug.success) return validationError(slug.error);
 

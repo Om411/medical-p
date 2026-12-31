@@ -1,13 +1,20 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Dashboard from "./dashboard";
+import { hasValidDashboardSession } from "@/lib/auth";
 import { DEFAULT_BUSINESS_SLUG, listBusinesses } from "@/lib/businesses";
 
 export default function Home() {
   return (
     <Suspense fallback={<DashboardSkeleton />}>
-      <DashboardData />
+      <AuthenticatedDashboard />
     </Suspense>
   );
+}
+
+async function AuthenticatedDashboard() {
+  if (!(await hasValidDashboardSession())) redirect("/login");
+  return <DashboardData />;
 }
 
 async function DashboardData() {
