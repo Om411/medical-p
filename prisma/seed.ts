@@ -1,5 +1,16 @@
 import "dotenv/config";
-import { prisma } from "../src/lib/db";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
+
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL is not set. Copy .env.example to .env.");
+}
+
+// Seed scripts run under plain `tsx`, outside Next.js's `server-only` runtime.
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
 
 // WhatsApp formatting: *bold*, _italic_. Line breaks are preserved as-is.
 const WELFARE_CARD_MESSAGE = `🙏 *नमस्कार! आपले स्वागत आहे* 🙏
