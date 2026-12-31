@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -13,14 +13,19 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Post-Call WhatsApp Digital Card",
-  description: "Automatically send a WhatsApp digital card to callers after a phone call.",
+  title: "Welfare Medicine Shoppe | Digital Card",
+  description: "Edit and manage the Welfare Medicine Shoppe WhatsApp digital card.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#087c5b",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="en-IN"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
