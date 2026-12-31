@@ -1,11 +1,18 @@
 import "server-only";
 import { z } from "zod";
 
+/** Treats `VAR=""` in .env the same as an unset variable. */
+const optionalString = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
-  WEBHOOK_SECRET: z.string().min(16, "WEBHOOK_SECRET must be at least 16 characters"),
-  WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),
-  WHATSAPP_ACCESS_TOKEN: z.string().optional(),
+  /** When unset, the call webhook accepts unauthenticated requests. */
+  WEBHOOK_SECRET: optionalString(
+    z.string().min(16, "WEBHOOK_SECRET must be at least 16 characters"),
+  ),
+  WHATSAPP_PHONE_NUMBER_ID: optionalString(z.string()),
+  WHATSAPP_ACCESS_TOKEN: optionalString(z.string()),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;
