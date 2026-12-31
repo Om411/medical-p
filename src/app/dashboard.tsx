@@ -210,7 +210,7 @@ export default function Dashboard({ initialBusiness }: { initialBusiness: Busine
     setTestResult(null);
 
     try {
-      const response = await fetch("/api/webhook/call", {
+      const response = await fetch("/api/test-call", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ callerPhone: testPhone, businessPhone: business.phone }),
@@ -600,9 +600,11 @@ export default function Dashboard({ initialBusiness }: { initialBusiness: Busine
               label="JSON payload"
               value={'{ "callerPhone": "{call_number}", "businessPhone": "8698480020" }'}
             />
+            <SetupCode label="Header" value="x-webhook-secret: <your WEBHOOK_SECRET>" />
             <p className="text-xs leading-5 text-zinc-500">
               In MacroDroid, create an HTTP Request action using <strong>POST</strong>, set the content
-              type to <strong>application/json</strong>, and paste the payload above.
+              type to <strong>application/json</strong>, add the secret header above, and paste the
+              payload.
             </p>
           </div>
         </details>
