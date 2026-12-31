@@ -11,6 +11,18 @@ export function validationError(error: z.ZodError) {
   return jsonError(400, "Invalid request", z.flattenError(error));
 }
 
+/** Returns true only for browser requests originating from this application. */
+export function isSameOriginRequest(request: Request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch {
+    return false;
+  }
+}
+
 /** Parses a JSON request body; returns `undefined` if it is missing or malformed. */
 export async function readJson(request: Request): Promise<unknown> {
   try {

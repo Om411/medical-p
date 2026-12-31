@@ -5,14 +5,14 @@ Next.js (App Router, TypeScript, Tailwind CSS) app that sends a business's Whats
 ## Stack
 
 - Next.js 16 (App Router, Cache Components) + Tailwind CSS 4
-- Prisma ORM 7 with driver adapters: SQLite (`better-sqlite3`) for local dev, PostgreSQL (`pg`) for production
+- Prisma ORM 7 with PostgreSQL via the `pg` driver adapter
 - Zod for environment validation
 
 ## Getting started
 
 ```bash
 npm install                # also runs `prisma generate`
-cp .env.example .env       # then set WEBHOOK_SECRET (16+ chars)
+cp .env.example .env       # then set database, webhook, dashboard, and WhatsApp values
 npm run db:migrate         # create/apply migrations
 npm run db:seed            # seed "Welfare Medicine Shoppe"
 npm run dev
@@ -45,13 +45,24 @@ src/
   generated/prisma/   Generated Prisma Client (git-ignored)
 ```
 
-## Switching to PostgreSQL / Supabase
+## PostgreSQL / Vercel setup
 
-1. In `prisma/schema.prisma`, set `provider = "postgresql"`.
-2. Set `DATABASE_URL="postgresql://..."` in `.env`. For Supabase, use the pooled connection string for the app.
-3. Migrations are provider-specific. Delete `prisma/migrations/` and run `npm run db:migrate -- --name init`, then `npm run db:seed`.
+1. Set `DATABASE_URL` in `.env` to your Supabase, Neon, or other PostgreSQL connection string.
+2. Generate and apply the initial migration with `npm run db:migrate -- --name init`.
+3. Seed the business with `npm run db:seed`.
+4. Set the same runtime `DATABASE_URL` in Vercel before deploying.
 
-No code changes are needed: `src/lib/db.ts` uses `@prisma/adapter-pg` for `postgres://` and `postgresql://` URLs and `@prisma/adapter-better-sqlite3` for `file:` URLs.
+Use a direct PostgreSQL connection for migration commands when your provider offers separate direct and pooled URLs. Use its serverless/pooler URL for the deployed app.
+
+## Dashboard authentication
+
+Set `DASHBOARD_PASSWORD` to a strong shop password and generate a separate `AUTH_SECRET`:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Set both values in Vercel without a `NEXT_PUBLIC_` prefix. Before public launch, configure a Vercel Firewall rate-limit rule for `POST /api/auth/login`; constant-time comparison protects the password comparison itself but does not stop online guessing.
 
 ## Notes
 

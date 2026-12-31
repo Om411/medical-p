@@ -7,6 +7,8 @@ const optionalString = <T extends z.ZodType>(schema: T) =>
 
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
+  DASHBOARD_PASSWORD: z.string().min(8, "DASHBOARD_PASSWORD must be at least 8 characters"),
+  AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
   /** When unset, the call webhook accepts unauthenticated requests. */
   WEBHOOK_SECRET: optionalString(
     z.string().min(16, "WEBHOOK_SECRET must be at least 16 characters"),

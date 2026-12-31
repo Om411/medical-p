@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { jsonError, readJson, validationError } from "@/lib/api";
+import { isSameOriginRequest, jsonError, readJson, validationError } from "@/lib/api";
+import { requireApiSession } from "@/lib/auth";
 import { processIncomingCall } from "@/lib/call-handler";
 
 const testCallSchema = z.object({
@@ -7,18 +8,10 @@ const testCallSchema = z.object({
   callerPhone: z.string().trim().min(1, "callerPhone is required"),
 });
 
-function isSameOriginRequest(request: Request) {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-
-  try {
-    return new URL(origin).origin === new URL(request.url).origin;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: Request) {
+  const authError = await requireApiSession();
+  if (authError) return authError;
+
   // Reject cross-site browser requests before doing any call-processing work.
   if (!isSameOriginRequest(request)) {
     return jsonError(403, "Cross-origin test calls are not allowed");

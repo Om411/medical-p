@@ -9,6 +9,7 @@ import {
   FlaskConical,
   Italic,
   LoaderCircle,
+  LogOut,
   MapPin,
   MessageCircle,
   Phone,
@@ -98,6 +99,7 @@ export default function Dashboard({ initialBusiness }: { initialBusiness: Busine
   const loadLogs = useCallback(async () => {
     try {
       const response = await fetch(`/api/logs?slug=${BUSINESS_SLUG}`, { cache: "no-store" });
+      ensureAuthenticated(response);
       const data = (await response.json()) as { logs?: CallLog[]; error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not load call activity");
       setLogs(data.logs ?? []);
@@ -113,6 +115,7 @@ export default function Dashboard({ initialBusiness }: { initialBusiness: Busine
 
     fetch(`/api/logs?slug=${BUSINESS_SLUG}`, { cache: "no-store" })
       .then(async (response) => {
+        ensureAuthenticated(response);
         const data = (await response.json()) as { logs?: CallLog[]; error?: string };
         if (!response.ok) throw new Error(data.error ?? "Could not load call activity");
         return data.logs ?? [];
@@ -138,6 +141,7 @@ export default function Dashboard({ initialBusiness }: { initialBusiness: Busine
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(update),
     });
+    ensureAuthenticated(response);
     const data = (await response.json()) as { business?: Business; error?: string };
     if (!response.ok || !data.business) {
       throw new Error(data.error ?? "Could not save changes");
@@ -215,6 +219,7 @@ export default function Dashboard({ initialBusiness }: { initialBusiness: Busine
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ callerPhone: testPhone, businessPhone: business.phone }),
       });
+      ensureAuthenticated(response);
       const data = (await response.json()) as {
         status?: CallStatus;
         error?: string;
@@ -261,42 +266,64 @@ export default function Dashboard({ initialBusiness }: { initialBusiness: Busine
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-[#fafcfb] p-3.5 sm:min-w-72">
-            <div>
-              <p className="text-sm font-bold text-zinc-900">
-                Auto-Reply <span className={business.autoReplyEnabled ? "text-[#087c5b]" : "text-zinc-500"}>{business.autoReplyEnabled ? "ON" : "OFF"}</span>
-              </p>
-              <p className="text-xs text-zinc-500">
-                {business.autoReplyEnabled ? "Sending cards automatically" : "Automatic sending is paused"}
-              </p>
-            </div>
-            <button
-              aria-checked={business.autoReplyEnabled}
-              aria-label={`Turn auto-reply ${business.autoReplyEnabled ? "off" : "on"}`}
-              className={`relative h-9 w-16 shrink-0 rounded-full p-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087c5b] disabled:cursor-wait disabled:opacity-60 ${
-                business.autoReplyEnabled ? "bg-[#18a878]" : "bg-zinc-300"
-              }`}
-              disabled={toggling}
-              onClick={handleToggle}
-              role="switch"
-              type="button"
-            >
-              <span
-                className={`grid size-7 place-items-center rounded-full bg-white shadow-sm transition-transform ${
-                  business.autoReplyEnabled ? "translate-x-7" : "translate-x-0"
-                }`}
-              >
-                {toggling ? (
-                  <LoaderCircle aria-hidden="true" className="animate-spin text-zinc-500" size={15} />
-                ) : (
+          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-stretch">
+            <div className="flex flex-1 items-center justify-between gap-4 rounded-2xl border border-zinc-200 bg-[#fafcfb] p-3.5 sm:min-w-72">
+              <div>
+                <p className="text-sm font-bold text-zinc-900">
+                  Auto-Reply{" "}
                   <span
-                    className={`size-2 rounded-full ${
-                      business.autoReplyEnabled ? "bg-[#18a878]" : "bg-zinc-300"
-                    }`}
-                  />
-                )}
-              </span>
-            </button>
+                    className={business.autoReplyEnabled ? "text-[#087c5b]" : "text-zinc-500"}
+                  >
+                    {business.autoReplyEnabled ? "ON" : "OFF"}
+                  </span>
+                </p>
+                <p className="text-xs text-zinc-500">
+                  {business.autoReplyEnabled
+                    ? "Sending cards automatically"
+                    : "Automatic sending is paused"}
+                </p>
+              </div>
+              <button
+                aria-checked={business.autoReplyEnabled}
+                aria-label={`Turn auto-reply ${business.autoReplyEnabled ? "off" : "on"}`}
+                className={`relative h-9 w-16 shrink-0 rounded-full p-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087c5b] disabled:cursor-wait disabled:opacity-60 ${
+                  business.autoReplyEnabled ? "bg-[#18a878]" : "bg-zinc-300"
+                }`}
+                disabled={toggling}
+                onClick={handleToggle}
+                role="switch"
+                type="button"
+              >
+                <span
+                  className={`grid size-7 place-items-center rounded-full bg-white shadow-sm transition-transform ${
+                    business.autoReplyEnabled ? "translate-x-7" : "translate-x-0"
+                  }`}
+                >
+                  {toggling ? (
+                    <LoaderCircle
+                      aria-hidden="true"
+                      className="animate-spin text-zinc-500"
+                      size={15}
+                    />
+                  ) : (
+                    <span
+                      className={`size-2 rounded-full ${
+                        business.autoReplyEnabled ? "bg-[#18a878]" : "bg-zinc-300"
+                      }`}
+                    />
+                  )}
+                </span>
+              </button>
+            </div>
+            <form action="/api/auth/logout" method="post">
+              <button
+                className="flex h-full min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-white px-4 text-sm font-bold text-zinc-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087c5b]"
+                type="submit"
+              >
+                <LogOut aria-hidden="true" size={17} />
+                Log out
+              </button>
+            </form>
           </div>
         </div>
       </header>
@@ -722,6 +749,12 @@ function formatDate(value: string) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(value));
+}
+
+function ensureAuthenticated(response: Response) {
+  if (response.status !== 401) return;
+  window.location.replace("/login");
+  throw new Error("Your session expired. Please sign in again.");
 }
 
 function resultMessage(status: CallStatus) {
