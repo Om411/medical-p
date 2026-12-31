@@ -1,0 +1,63 @@
+// Prisma schema for the Post-Call WhatsApp Digital Card app.
+//
+// Switching databases: change `provider` below ("sqlite" -> "postgresql") and
+// DATABASE_URL in .env. The runtime driver adapter is picked automatically from
+// the URL (see src/lib/db.ts). The schema uses only portable types, so no model
+// changes are needed.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum CallStatus {
+  SENT
+  SKIPPED_COOLDOWN
+  SKIPPED_DISABLED
+  DRY_RUN
+  FAILED
+}
+
+model Business {
+  id    String @id @default(cuid())
+  slug  String @unique
+  name  String
+  phone String @unique
+
+  /// WhatsApp-formatted card text (Unicode/Marathi/emoji, *bold*, _italic_).
+  /// Plain `String` maps to unbounded TEXT on both SQLite and PostgreSQL.
+  cardMessage String
+
+  /// Minimum minutes between two cards to the same caller (default 24h).
+  cooldownMinutes  Int     @default(1440)
+  autoReplyEnabled Boolean @default(true)
+
+  /// Per-business WhatsApp Cloud API credentials. When unset, the global
+  /// WHATSAPP_* env vars are used.
+  whatsappPhoneNumberId String?
+  whatsappAccessToken   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  callLogs CallLog[]
+}
+
+model CallLog {
+  id          String     @id @default(cuid())
+  businessId  String
+  business    Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  callerPhone String
+  status      CallStatus
+  messageSent String?
+  errorReason String?
+  createdAt   DateTime   @default(now())
+
+  // Serves the cooldown lookup: "last log for this caller at this business".
+  @@index([businessId, callerPhone, createdAt])
+  @@index([createdAt])
+}
